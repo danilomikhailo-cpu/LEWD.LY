@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { ShieldAlert, Zap, Shuffle, Plus, Users, Clock, Loader2 } from "lucide-react";
 import { useCreateIdentity, useListIdentities } from "@workspace/api-client-react";
+import { useAuth } from "@workspace/replit-auth-web";
 import { toast } from "sonner";
 import { useLocation, useSearch } from "wouter";
 import { Link } from "wouter";
@@ -16,7 +17,8 @@ export default function Home() {
   const [, setLocation] = useLocation();
   const search = useSearch();
   const [savedId, setSavedId] = useState<string | undefined>();
-  
+
+  const { isAuthenticated, login } = useAuth();
   const createIdentityMutation = useCreateIdentity();
   const { data: recentIdentities, isLoading: isLoadingRecent } = useListIdentities();
 
@@ -46,13 +48,12 @@ export default function Home() {
 
   const handleSave = () => {
     if (!identity) return;
-    
-    // Convert undefined to null for the API body if needed, but our generator sets it to undefined
+
     const body = {
       ...identity,
       cupSize: identity.cupSize || null,
     };
-    
+
     createIdentityMutation.mutate({ data: body }, {
       onSuccess: (savedIdentity) => {
         setSavedId(savedIdentity.id);
@@ -66,7 +67,7 @@ export default function Home() {
 
   return (
     <div className="flex-1 w-full bg-background relative flex flex-col font-sans">
-      
+
       {/* Background Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]" />
@@ -75,7 +76,7 @@ export default function Home() {
       </div>
 
       <div className="relative z-10 flex flex-col items-center px-4 py-12 md:py-20 w-full max-w-6xl mx-auto">
-        
+
         {/* Header */}
         <div className="text-center max-w-2xl mb-12 space-y-4">
           <div className="inline-flex items-center justify-center p-3 mb-4 rounded-full bg-primary/10 border border-primary/30 shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)]">
@@ -95,13 +96,13 @@ export default function Home() {
             {/* Controls */}
             <div className="w-full bg-card/60 backdrop-blur-md border border-primary/20 rounded-xl p-6 md:p-8 shadow-xl mb-8">
               <div className="space-y-8">
-                
+
                 <div className="space-y-4">
                   <Label className="text-xs uppercase tracking-widest text-muted-foreground flex items-center gap-2 font-bold">
                     <Users className="w-4 h-4 text-primary" /> Preferred Gender
                   </Label>
-                  <RadioGroup 
-                    value={genderPref} 
+                  <RadioGroup
+                    value={genderPref}
                     onValueChange={(val) => setGenderPref(val as any)}
                     className="grid grid-cols-2 sm:grid-cols-4 gap-3"
                   >
@@ -113,7 +114,7 @@ export default function Home() {
                     ].map(opt => (
                       <div key={opt.id}>
                         <RadioGroupItem value={opt.id} id={opt.id} className="peer sr-only" />
-                        <Label 
+                        <Label
                           htmlFor={opt.id}
                           className="flex flex-col items-center justify-center rounded-md border-2 border-border bg-transparent p-3 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary cursor-pointer transition-all"
                         >
@@ -125,15 +126,15 @@ export default function Home() {
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-border/50">
-                  <Button 
-                    onClick={handleGenerate} 
+                  <Button
+                    onClick={handleGenerate}
                     className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)] py-6 text-base font-bold"
                   >
                     <Plus className="w-5 h-5 mr-2" />
                     Generate Identity
                   </Button>
-                  <Button 
-                    variant="outline" 
+                  <Button
+                    variant="outline"
                     onClick={handleSurprise}
                     className="flex-1 py-6 text-base font-bold border-primary/30 hover:bg-primary/10 hover:text-primary transition-colors"
                   >
@@ -148,12 +149,14 @@ export default function Home() {
             <div className="w-full flex justify-center">
               {identity ? (
                 <div className="w-full relative">
-                  <IdentityCard 
-                    identity={identity} 
-                    onSave={handleSave} 
-                    isSaved={!!savedId} 
-                    isSaving={createIdentityMutation.isPending} 
+                  <IdentityCard
+                    identity={identity}
+                    onSave={handleSave}
+                    isSaved={!!savedId}
+                    isSaving={createIdentityMutation.isPending}
                     savedId={savedId}
+                    isAuthenticated={isAuthenticated}
+                    onLoginRequired={login}
                   />
                 </div>
               ) : (
@@ -167,13 +170,13 @@ export default function Home() {
           </div>
 
           {/* Sidebar Area - Recent Identities */}
-          <div className="w-full xl:w-80 flex flex-col bg-card/40 backdrop-blur-md border border-primary/10 rounded-xl overflow-hidden self-stretch sticky top-8">
+          <div className="w-full xl:w-80 flex flex-col bg-card/40 backdrop-blur-md border border-primary/10 rounded-xl overflow-hidden self-stretch sticky top-20">
             <div className="p-4 border-b border-border/50 bg-card/60 flex items-center justify-between">
               <h3 className="font-bold text-sm tracking-widest uppercase flex items-center gap-2 text-foreground">
                 <Clock className="w-4 h-4 text-primary" /> Recent Forges
               </h3>
             </div>
-            
+
             <div className="p-4 flex-1 overflow-y-auto max-h-[600px] xl:max-h-[calc(100vh-250px)]">
               {isLoadingRecent ? (
                 <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
