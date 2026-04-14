@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "NSFW Identity Forge"
+version = "1.0.0"
+id = "artifacts/nsfw-identity-forge"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 20127
+
+[services.development]
+run = "pnpm --filter @workspace/nsfw-identity-forge run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/nsfw-identity-forge", "run", "build" ]
+publicDir = "artifacts/nsfw-identity-forge/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "20127"
+BASE_PATH = "/"
