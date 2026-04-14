@@ -6,4 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./createIdentityBody";
 export * from "./healthStatus";
+export * from "./identity";
+export * from "./identityLinks";
+export * from "./identityPayments";

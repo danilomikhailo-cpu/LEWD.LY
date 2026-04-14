@@ -10,6 +10,8 @@ servers:
 tags:
   - name: health
     description: Health operations
+  - name: identities
+    description: Identity operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /identities:
+    get:
+      operationId: listIdentities
+      tags: [identities]
+      summary: List recent identities
+      description: Returns recently saved identities
+      responses:
+        "200":
+          description: List of identities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Identity"
+    post:
+      operationId: createIdentity
+      tags: [identities]
+      summary: Save a generated identity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateIdentityBody"
+      responses:
+        "201":
+          description: Saved identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Identity"
+
+  /identities/{id}:
+    get:
+      operationId: getIdentity
+      tags: [identities]
+      summary: Get a saved identity by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Identity"
+        "404":
+          description: Not found
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +91,141 @@ components:
       required:
         - status
 
+    IdentityLinks:
+      type: object
+      properties:
+        onlyfans:
+          type: string
+        fansly:
+          type: string
+        twitter:
+          type: string
+        instagram:
+          type: string
+        linktree:
+          type: string
+      required:
+        - onlyfans
+        - fansly
+        - twitter
+        - instagram
+        - linktree
+
+    IdentityPayments:
+      type: object
+      properties:
+        cashapp:
+          type: string
+        venmo:
+          type: string
+        paypal:
+          type: string
+        crypto:
+          type: string
+      required:
+        - cashapp
+        - venmo
+        - paypal
+        - crypto
+
+    Identity:
+      type: object
+      properties:
+        id:
+          type: string
+        username:
+          type: string
+        stageName:
+          type: string
+        legalName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        height:
+          type: string
+        measurements:
+          type: string
+        cupSize:
+          type: ["string", "null"]
+        bodyType:
+          type: string
+        shortBio:
+          type: string
+        aboutMe:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        links:
+          $ref: "#/components/schemas/IdentityLinks"
+        payments:
+          $ref: "#/components/schemas/IdentityPayments"
+        createdAt:
+          type: string
+      required:
+        - id
+        - username
+        - stageName
+        - legalName
+        - age
+        - gender
+        - height
+        - measurements
+        - bodyType
+        - shortBio
+        - aboutMe
+        - tags
+        - links
+        - payments
+        - createdAt
+
+    CreateIdentityBody:
+      type: object
+      properties:
+        username:
+          type: string
+        stageName:
+          type: string
+        legalName:
+          type: string
+        age:
+          type: integer
+        gender:
+          type: string
+        height:
+          type: string
+        measurements:
+          type: string
+        cupSize:
+          type: ["string", "null"]
+        bodyType:
+          type: string
+        shortBio:
+          type: string
+        aboutMe:
+          type: string
+        tags:
+          type: array
+          items:
+            type: string
+        links:
+          $ref: "#/components/schemas/IdentityLinks"
+        payments:
+          $ref: "#/components/schemas/IdentityPayments"
+      required:
+        - username
+        - stageName
+        - legalName
+        - age
+        - gender
+        - height
+        - measurements
+        - bodyType
+        - shortBio
+        - aboutMe
+        - tags
+        - links
+        - payments

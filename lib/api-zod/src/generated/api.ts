@@ -14,3 +14,106 @@ import * as zod from "zod";
 export const HealthCheckResponse = zod.object({
   status: zod.string(),
 });
+
+/**
+ * Returns recently saved identities
+ * @summary List recent identities
+ */
+export const ListIdentitiesResponseItem = zod.object({
+  id: zod.string(),
+  username: zod.string(),
+  stageName: zod.string(),
+  legalName: zod.string(),
+  age: zod.number(),
+  gender: zod.string(),
+  height: zod.string(),
+  measurements: zod.string(),
+  cupSize: zod.string().nullish(),
+  bodyType: zod.string(),
+  shortBio: zod.string(),
+  aboutMe: zod.string(),
+  tags: zod.array(zod.string()),
+  links: zod.object({
+    onlyfans: zod.string(),
+    fansly: zod.string(),
+    twitter: zod.string(),
+    instagram: zod.string(),
+    linktree: zod.string(),
+  }),
+  payments: zod.object({
+    cashapp: zod.string(),
+    venmo: zod.string(),
+    paypal: zod.string(),
+    crypto: zod.string(),
+  }),
+  createdAt: zod.string(),
+});
+export const ListIdentitiesResponse = zod.array(ListIdentitiesResponseItem);
+
+/**
+ * @summary Save a generated identity
+ */
+export const CreateIdentityBody = zod.object({
+  username: zod.string(),
+  stageName: zod.string(),
+  legalName: zod.string(),
+  age: zod.number(),
+  gender: zod.string(),
+  height: zod.string(),
+  measurements: zod.string(),
+  cupSize: zod.string().nullish(),
+  bodyType: zod.string(),
+  shortBio: zod.string(),
+  aboutMe: zod.string(),
+  tags: zod.array(zod.string()),
+  links: zod.object({
+    onlyfans: zod.string(),
+    fansly: zod.string(),
+    twitter: zod.string(),
+    instagram: zod.string(),
+    linktree: zod.string(),
+  }),
+  payments: zod.object({
+    cashapp: zod.string(),
+    venmo: zod.string(),
+    paypal: zod.string(),
+    crypto: zod.string(),
+  }),
+});
+
+/**
+ * @summary Get a saved identity by ID
+ */
+export const GetIdentityParams = zod.object({
+  id: zod.coerce.string(),
+});
+
+export const GetIdentityResponse = zod.object({
+  id: zod.string(),
+  username: zod.string(),
+  stageName: zod.string(),
+  legalName: zod.string(),
+  age: zod.number(),
+  gender: zod.string(),
+  height: zod.string(),
+  measurements: zod.string(),
+  cupSize: zod.string().nullish(),
+  bodyType: zod.string(),
+  shortBio: zod.string(),
+  aboutMe: zod.string(),
+  tags: zod.array(zod.string()),
+  links: zod.object({
+    onlyfans: zod.string(),
+    fansly: zod.string(),
+    twitter: zod.string(),
+    instagram: zod.string(),
+    linktree: zod.string(),
+  }),
+  payments: zod.object({
+    cashapp: zod.string(),
+    venmo: zod.string(),
+    paypal: zod.string(),
+    crypto: zod.string(),
+  }),
+  createdAt: zod.string(),
+});

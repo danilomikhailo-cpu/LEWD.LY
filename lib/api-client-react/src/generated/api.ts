@@ -5,18 +5,21 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import type {
+  MutationFunction,
   QueryFunction,
   QueryKey,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type { CreateIdentityBody, HealthStatus, Identity } from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
-import type { ErrorType } from "../custom-fetch";
+import type { ErrorType, BodyType } from "../custom-fetch";
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -92,6 +95,255 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns recently saved identities
+ * @summary List recent identities
+ */
+export const getListIdentitiesUrl = () => {
+  return `/api/identities`;
+};
+
+export const listIdentities = async (
+  options?: RequestInit,
+): Promise<Identity[]> => {
+  return customFetch<Identity[]>(getListIdentitiesUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getListIdentitiesQueryKey = () => {
+  return [`/api/identities`] as const;
+};
+
+export const getListIdentitiesQueryOptions = <
+  TData = Awaited<ReturnType<typeof listIdentities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listIdentities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getListIdentitiesQueryKey();
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof listIdentities>>> = ({
+    signal,
+  }) => listIdentities({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof listIdentities>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type ListIdentitiesQueryResult = NonNullable<
+  Awaited<ReturnType<typeof listIdentities>>
+>;
+export type ListIdentitiesQueryError = ErrorType<unknown>;
+
+/**
+ * @summary List recent identities
+ */
+
+export function useListIdentities<
+  TData = Awaited<ReturnType<typeof listIdentities>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof listIdentities>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getListIdentitiesQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Save a generated identity
+ */
+export const getCreateIdentityUrl = () => {
+  return `/api/identities`;
+};
+
+export const createIdentity = async (
+  createIdentityBody: CreateIdentityBody,
+  options?: RequestInit,
+): Promise<Identity> => {
+  return customFetch<Identity>(getCreateIdentityUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(createIdentityBody),
+  });
+};
+
+export const getCreateIdentityMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createIdentity>>,
+    TError,
+    { data: BodyType<CreateIdentityBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof createIdentity>>,
+  TError,
+  { data: BodyType<CreateIdentityBody> },
+  TContext
+> => {
+  const mutationKey = ["createIdentity"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof createIdentity>>,
+    { data: BodyType<CreateIdentityBody> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return createIdentity(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CreateIdentityMutationResult = NonNullable<
+  Awaited<ReturnType<typeof createIdentity>>
+>;
+export type CreateIdentityMutationBody = BodyType<CreateIdentityBody>;
+export type CreateIdentityMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Save a generated identity
+ */
+export const useCreateIdentity = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof createIdentity>>,
+    TError,
+    { data: BodyType<CreateIdentityBody> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof createIdentity>>,
+  TError,
+  { data: BodyType<CreateIdentityBody> },
+  TContext
+> => {
+  return useMutation(getCreateIdentityMutationOptions(options));
+};
+
+/**
+ * @summary Get a saved identity by ID
+ */
+export const getGetIdentityUrl = (id: string) => {
+  return `/api/identities/${id}`;
+};
+
+export const getIdentity = async (
+  id: string,
+  options?: RequestInit,
+): Promise<Identity> => {
+  return customFetch<Identity>(getGetIdentityUrl(id), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetIdentityQueryKey = (id: string) => {
+  return [`/api/identities/${id}`] as const;
+};
+
+export const getGetIdentityQueryOptions = <
+  TData = Awaited<ReturnType<typeof getIdentity>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getIdentity>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetIdentityQueryKey(id);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getIdentity>>> = ({
+    signal,
+  }) => getIdentity(id, { signal, ...requestOptions });
+
+  return {
+    queryKey,
+    queryFn,
+    enabled: !!id,
+    ...queryOptions,
+  } as UseQueryOptions<
+    Awaited<ReturnType<typeof getIdentity>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetIdentityQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getIdentity>>
+>;
+export type GetIdentityQueryError = ErrorType<void>;
+
+/**
+ * @summary Get a saved identity by ID
+ */
+
+export function useGetIdentity<
+  TData = Awaited<ReturnType<typeof getIdentity>>,
+  TError = ErrorType<void>,
+>(
+  id: string,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getIdentity>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetIdentityQueryOptions(id, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

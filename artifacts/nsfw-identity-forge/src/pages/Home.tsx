@@ -1,42 +1,71 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { type Identity, generateIdentity, type Gender } from "@/lib/generator";
 import { IdentityCard } from "@/components/IdentityCard";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { ShieldAlert, Zap, Shuffle } from "lucide-react";
-
-const CREATOR_HUBS = [
-  { name: "OnlyFans Hub", url: "https://onlyfans.com/start" },
-  { name: "Fansly Program", url: "https://fansly.com/application" },
-  { name: "Pornhub ModelHub", url: "https://www.pornhub.com/partners/modelhub" },
-  { name: "ManyVids", url: "https://www.manyvids.com/" },
-  { name: "Chaturbate", url: "https://chaturbate.com/accounts/register/" },
-  { name: "Clips4Sale", url: "https://www.clips4sale.com/" },
-  { name: "LoyalFans", url: "https://www.loyalfans.com/" },
-  { name: "AVN Stars", url: "https://stars.avn.com/" },
-];
+import { ShieldAlert, Zap, Shuffle, Plus, Users, Clock, Loader2 } from "lucide-react";
+import { useCreateIdentity, useListIdentities } from "@workspace/api-client-react";
+import { toast } from "sonner";
+import { useLocation, useSearch } from "wouter";
+import { Link } from "wouter";
 
 export default function Home() {
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [genderPref, setGenderPref] = useState<Gender | "any">("any");
+  const [, setLocation] = useLocation();
+  const search = useSearch();
+  const [savedId, setSavedId] = useState<string | undefined>();
+  
+  const createIdentityMutation = useCreateIdentity();
+  const { data: recentIdentities, isLoading: isLoadingRecent } = useListIdentities();
+
+  useEffect(() => {
+    const searchParams = new URLSearchParams(search);
+    const id = searchParams.get("id");
+    if (id) {
+      setLocation(`/identity/${id}`);
+    }
+  }, [search, setLocation]);
 
   const handleGenerate = () => {
     setIdentity(null);
+    setSavedId(undefined);
     setTimeout(() => {
       setIdentity(generateIdentity(genderPref));
-    }, 50); // slight delay to re-trigger animation
+    }, 50);
   };
 
   const handleSurprise = () => {
     setIdentity(null);
+    setSavedId(undefined);
     setTimeout(() => {
       setIdentity(generateIdentity("any"));
     }, 50);
   };
 
+  const handleSave = () => {
+    if (!identity) return;
+    
+    // Convert undefined to null for the API body if needed, but our generator sets it to undefined
+    const body = {
+      ...identity,
+      cupSize: identity.cupSize || null,
+    };
+    
+    createIdentityMutation.mutate({ data: body }, {
+      onSuccess: (savedIdentity) => {
+        setSavedId(savedIdentity.id);
+        toast.success("Identity saved successfully!");
+      },
+      onError: () => {
+        toast.error("Failed to save identity");
+      }
+    });
+  };
+
   return (
-    <div className="min-h-[100dvh] w-full bg-background flex flex-col font-sans selection:bg-primary/30">
+    <div className="flex-1 w-full bg-background relative flex flex-col font-sans">
       
       {/* Background Elements */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -45,117 +74,146 @@ export default function Home() {
         <div className="absolute inset-0 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20 mix-blend-overlay"></div>
       </div>
 
-      <main className="flex-1 relative z-10 flex flex-col items-center px-4 py-12 md:py-24">
+      <div className="relative z-10 flex flex-col items-center px-4 py-12 md:py-20 w-full max-w-6xl mx-auto">
         
         {/* Header */}
         <div className="text-center max-w-2xl mb-12 space-y-4">
-          <div className="inline-flex items-center justify-center p-3 mb-4 rounded-full bg-primary/10 neon-border">
+          <div className="inline-flex items-center justify-center p-3 mb-4 rounded-full bg-primary/10 border border-primary/30 shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)]">
             <Zap className="w-8 h-8 text-primary drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
           </div>
-          <h1 className="text-5xl md:text-7xl font-black tracking-tighter uppercase neon-text">
-            Identity Forge
+          <h1 className="text-5xl md:text-6xl font-black tracking-tighter uppercase neon-text text-foreground">
+            NSFW Identity Forge
           </h1>
-          <p className="text-muted-foreground text-lg md:text-xl font-light tracking-wide">
-            Instant, believable fictional personas for adult content creator characters. 
+          <p className="text-primary/80 font-mono text-sm tracking-widest uppercase">
+            Generate Personas
           </p>
         </div>
 
-        {/* Controls */}
-        <div className="w-full max-w-xl bg-card border border-border rounded-xl p-6 shadow-xl mb-12 backdrop-blur-sm">
-          <div className="space-y-6">
-            
-            <div className="space-y-3">
-              <Label className="text-xs uppercase tracking-widest text-muted-foreground">Preferred Gender</Label>
-              <RadioGroup 
-                value={genderPref} 
-                onValueChange={(val) => setGenderPref(val as any)}
-                className="flex flex-wrap gap-4"
-              >
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="any" id="any" />
-                  <Label htmlFor="any">Any</Label>
+        <div className="flex flex-col xl:flex-row gap-8 w-full items-start justify-center">
+          {/* Main Content Area */}
+          <div className="flex flex-col items-center w-full xl:max-w-xl">
+            {/* Controls */}
+            <div className="w-full bg-card/60 backdrop-blur-md border border-primary/20 rounded-xl p-6 md:p-8 shadow-xl mb-8">
+              <div className="space-y-8">
+                
+                <div className="space-y-4">
+                  <Label className="text-xs uppercase tracking-widest text-muted-foreground flex items-center gap-2 font-bold">
+                    <Users className="w-4 h-4 text-primary" /> Preferred Gender
+                  </Label>
+                  <RadioGroup 
+                    value={genderPref} 
+                    onValueChange={(val) => setGenderPref(val as any)}
+                    className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+                  >
+                    {[
+                      { id: "any", label: "Any" },
+                      { id: "female", label: "Female" },
+                      { id: "male", label: "Male" },
+                      { id: "non-binary", label: "Non-Binary" }
+                    ].map(opt => (
+                      <div key={opt.id}>
+                        <RadioGroupItem value={opt.id} id={opt.id} className="peer sr-only" />
+                        <Label 
+                          htmlFor={opt.id}
+                          className="flex flex-col items-center justify-center rounded-md border-2 border-border bg-transparent p-3 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 peer-data-[state=checked]:text-primary cursor-pointer transition-all"
+                        >
+                          {opt.label}
+                        </Label>
+                      </div>
+                    ))}
+                  </RadioGroup>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="female" id="female" />
-                  <Label htmlFor="female">Female</Label>
+
+                <div className="flex flex-col sm:flex-row gap-4 pt-6 border-t border-border/50">
+                  <Button 
+                    onClick={handleGenerate} 
+                    className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)] py-6 text-base font-bold"
+                  >
+                    <Plus className="w-5 h-5 mr-2" />
+                    Generate Identity
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={handleSurprise}
+                    className="flex-1 py-6 text-base font-bold border-primary/30 hover:bg-primary/10 hover:text-primary transition-colors"
+                  >
+                    <Shuffle className="w-5 h-5 mr-2" />
+                    Surprise Me
+                  </Button>
                 </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="male" id="male" />
-                  <Label htmlFor="male">Male</Label>
-                </div>
-                <div className="flex items-center space-x-2">
-                  <RadioGroupItem value="non-binary" id="nb" />
-                  <Label htmlFor="nb">Non-Binary</Label>
-                </div>
-              </RadioGroup>
+              </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 pt-4 border-t border-border/50">
-              <Button 
-                onClick={handleGenerate} 
-                className="flex-1 bg-primary text-primary-foreground hover:bg-primary/90 neon-glow py-6 text-lg font-bold tracking-wide"
-              >
-                <Zap className="w-5 h-5 mr-2" />
-                Generate Identity
-              </Button>
-              <Button 
-                variant="outline" 
-                onClick={handleSurprise}
-                className="flex-1 py-6 text-lg font-bold border-primary/30 hover:bg-primary/10 transition-colors"
-              >
-                <Shuffle className="w-5 h-5 mr-2 text-primary" />
-                Surprise Me
-              </Button>
+            {/* Output */}
+            <div className="w-full flex justify-center">
+              {identity ? (
+                <div className="w-full relative">
+                  <IdentityCard 
+                    identity={identity} 
+                    onSave={handleSave} 
+                    isSaved={!!savedId} 
+                    isSaving={createIdentityMutation.isPending} 
+                    savedId={savedId}
+                  />
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center text-muted-foreground/50 border-2 border-dashed border-primary/20 rounded-xl w-full p-16 bg-card/20 backdrop-blur-sm">
+                  <ShieldAlert className="w-16 h-16 mb-6 opacity-30 text-primary" />
+                  <p className="text-lg font-medium text-center">Ready to forge a new persona?</p>
+                  <p className="text-sm mt-2 text-center opacity-70">Select your preferences and hit Generate.</p>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Sidebar Area - Recent Identities */}
+          <div className="w-full xl:w-80 flex flex-col bg-card/40 backdrop-blur-md border border-primary/10 rounded-xl overflow-hidden self-stretch sticky top-8">
+            <div className="p-4 border-b border-border/50 bg-card/60 flex items-center justify-between">
+              <h3 className="font-bold text-sm tracking-widest uppercase flex items-center gap-2 text-foreground">
+                <Clock className="w-4 h-4 text-primary" /> Recent Forges
+              </h3>
             </div>
             
+            <div className="p-4 flex-1 overflow-y-auto max-h-[600px] xl:max-h-[calc(100vh-250px)]">
+              {isLoadingRecent ? (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
+                  <Loader2 className="w-6 h-6 animate-spin mb-4 text-primary" />
+                  <p className="text-sm">Loading history...</p>
+                </div>
+              ) : recentIdentities && recentIdentities.length > 0 ? (
+                <div className="space-y-3">
+                  {recentIdentities.map(recent => (
+                    <Link key={recent.id} href={`/identity/${recent.id}`}>
+                      <div className="group p-3 rounded-lg border border-border/50 bg-background/50 hover:bg-primary/10 hover:border-primary/30 transition-all cursor-pointer flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full border border-primary/30 bg-background flex items-center justify-center text-primary font-bold shadow-[0_0_10px_-2px_rgba(217,70,239,0.3)]">
+                          {recent.stageName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-bold text-sm text-foreground truncate group-hover:text-primary transition-colors">
+                            {recent.stageName}
+                          </h4>
+                          <p className="text-xs font-mono text-muted-foreground truncate">
+                            @{recent.username}
+                          </p>
+                        </div>
+                      </div>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <div className="flex flex-col items-center justify-center py-12 text-muted-foreground/60 text-center">
+                  <div className="h-12 w-12 rounded-full border-2 border-dashed border-border flex items-center justify-center mb-3">
+                    <Users className="w-5 h-5 opacity-50" />
+                  </div>
+                  <p className="text-sm">No recent identities</p>
+                  <p className="text-xs mt-1">Generate and save to see them here.</p>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Output */}
-        <div className="w-full min-h-[400px] flex justify-center">
-          {identity ? (
-            <IdentityCard identity={identity} />
-          ) : (
-            <div className="flex flex-col items-center justify-center text-muted-foreground/50 border-2 border-dashed border-border/50 rounded-xl w-full max-w-4xl p-12">
-              <ShieldAlert className="w-12 h-12 mb-4 opacity-50" />
-              <p className="text-lg">Click Generate to forge a new identity.</p>
-            </div>
-          )}
-        </div>
-
-        {/* Creator Hubs Links */}
-        <div className="w-full max-w-4xl mt-24 mb-12">
-          <h3 className="text-sm font-bold text-center text-primary uppercase tracking-widest mb-6">Real Creator Hubs</h3>
-          <div className="flex flex-wrap justify-center gap-3">
-            {CREATOR_HUBS.map(hub => (
-              <a 
-                key={hub.name} 
-                href={hub.url} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="px-4 py-2 text-sm bg-secondary/50 border border-border rounded-md hover:border-primary/50 hover:text-primary transition-colors"
-              >
-                {hub.name}
-              </a>
-            ))}
-          </div>
-        </div>
-
-      </main>
-
-      {/* Footer */}
-      <footer className="relative z-10 border-t border-border/50 bg-background/80 backdrop-blur-md py-6 px-4">
-        <div className="max-w-4xl mx-auto flex flex-col items-center text-center space-y-2">
-          <ShieldAlert className="w-5 h-5 text-destructive mb-2" />
-          <p className="text-xs text-muted-foreground uppercase tracking-wider">
-            For fictional / entertainment / creative writing / role-play use only.
-          </p>
-          <p className="text-xs text-muted-foreground max-w-lg leading-relaxed">
-            All generated characters are 18+. This is a client-side randomizer tool. 
-            Not for impersonation, fraud, or illicit activities.
-          </p>
-        </div>
-      </footer>
+      </div>
     </div>
   );
 }

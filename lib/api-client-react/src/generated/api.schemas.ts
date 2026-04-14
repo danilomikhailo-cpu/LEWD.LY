@@ -8,3 +8,56 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface IdentityLinks {
+  onlyfans: string;
+  fansly: string;
+  twitter: string;
+  instagram: string;
+  linktree: string;
+}
+
+export interface IdentityPayments {
+  cashapp: string;
+  venmo: string;
+  paypal: string;
+  crypto: string;
+}
+
+export interface Identity {
+  id: string;
+  username: string;
+  stageName: string;
+  legalName: string;
+  age: number;
+  gender: string;
+  height: string;
+  measurements: string;
+  /** @nullable */
+  cupSize?: string | null;
+  bodyType: string;
+  shortBio: string;
+  aboutMe: string;
+  tags: string[];
+  links: IdentityLinks;
+  payments: IdentityPayments;
+  createdAt: string;
+}
+
+export interface CreateIdentityBody {
+  username: string;
+  stageName: string;
+  legalName: string;
+  age: number;
+  gender: string;
+  height: string;
+  measurements: string;
+  /** @nullable */
+  cupSize?: string | null;
+  bodyType: string;
+  shortBio: string;
+  aboutMe: string;
+  tags: string[];
+  links: IdentityLinks;
+  payments: IdentityPayments;
+}

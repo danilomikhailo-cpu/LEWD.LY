@@ -1,173 +1,284 @@
+import { useState } from "react";
+import { motion } from "framer-motion";
 import { Identity } from "@/lib/generator";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { Download, ExternalLink, Link as LinkIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Separator } from "@/components/ui/separator";
 import { toast } from "sonner";
+import { SiOnlyfans, SiX, SiInstagram, SiLinktree } from "react-icons/si";
+import { Copy, Download, Share2, ChevronDown, ChevronUp, DollarSign, Wallet, Star, ExternalLink } from "lucide-react";
 
 interface IdentityCardProps {
   identity: Identity;
+  isSaved?: boolean;
+  onSave?: () => void;
+  isSaving?: boolean;
+  savedId?: string;
 }
 
-export function IdentityCard({ identity }: IdentityCardProps) {
-  const copyAllLinks = () => {
-    const text = `
-## Platform Links
-- [OnlyFans](${identity.links.onlyfans})
-- [Fansly](${identity.links.fansly})
-- [Twitter/X](${identity.links.twitter})
-- [Instagram](${identity.links.instagram})
-- [Linktree](${identity.links.linktree})
+const PLATFORM_LINKS = [
+  { name: "OnlyFans", url: "https://onlyfans.com/start", icon: SiOnlyfans },
+  { name: "Fansly", url: "https://fansly.com/application", icon: ExternalLink },
+  { name: "Pornhub ModelHub", url: "https://www.pornhub.com/partners/modelhub", icon: ExternalLink },
+  { name: "ManyVids", url: "https://www.manyvids.com/", icon: ExternalLink },
+  { name: "Chaturbate", url: "https://chaturbate.com/accounts/register/", icon: ExternalLink },
+  { name: "Clips4Sale", url: "https://www.clips4sale.com/", icon: ExternalLink },
+  { name: "LoyalFans", url: "https://www.loyalfans.com/", icon: ExternalLink },
+  { name: "AVN Stars", url: "https://stars.avn.com/", icon: Star },
+  { name: "NiteFlirt", url: "https://www.niteflirt.com/signup", icon: ExternalLink },
+  { name: "AdultWork", url: "https://www.adultwork.com/", icon: ExternalLink },
+];
 
-## Payment Links
-- [CashApp](${identity.payments.cashapp})
-- [Venmo](${identity.payments.venmo})
-- [PayPal](${identity.payments.paypal})
-- [Crypto Wallet](${identity.payments.crypto})
-    `.trim();
+export function IdentityCard({ identity, isSaved, onSave, isSaving, savedId }: IdentityCardProps) {
+  const [aboutOpen, setAboutOpen] = useState(false);
 
+  const initial = identity.stageName ? identity.stageName.charAt(0).toUpperCase() : "?";
+
+  const handleCopyText = (text: string, description: string) => {
     navigator.clipboard.writeText(text);
-    toast.success("Links copied to clipboard in markdown format!");
+    toast.success(`${description} copied to clipboard`);
   };
 
-  const exportJson = () => {
+  const handleShare = () => {
+    if (!savedId) return;
+    const url = `${window.location.origin}/identity/${savedId}`;
+    navigator.clipboard.writeText(url);
+    toast.success("Profile link copied to clipboard");
+  };
+
+  const handleCopyAllLinks = () => {
+    const links = [
+      `**${identity.stageName}** (@${identity.username})`,
+      ``,
+      `OnlyFans: ${identity.links.onlyfans}`,
+      `Fansly: ${identity.links.fansly}`,
+      `Twitter: ${identity.links.twitter}`,
+      `Instagram: ${identity.links.instagram}`,
+      `Linktree: ${identity.links.linktree}`,
+      ``,
+      `**Payment**`,
+      `CashApp: ${identity.payments.cashapp}`,
+      `Venmo: ${identity.payments.venmo}`,
+      `PayPal: ${identity.payments.paypal}`,
+      `Crypto: ${identity.payments.crypto}`
+    ].join('\n');
+    
+    navigator.clipboard.writeText(links);
+    toast.success("All links copied as Markdown");
+  };
+
+  const handleExportJson = () => {
     const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(identity, null, 2));
-    const downloadAnchorNode = document.createElement("a");
+    const downloadAnchorNode = document.createElement('a');
     downloadAnchorNode.setAttribute("href", dataStr);
     downloadAnchorNode.setAttribute("download", `${identity.username}_identity.json`);
     document.body.appendChild(downloadAnchorNode);
     downloadAnchorNode.click();
     downloadAnchorNode.remove();
-    toast.success("Identity exported as JSON!");
+    toast.success("Identity exported as JSON");
   };
 
   return (
-    <div className="w-full max-w-4xl mx-auto animate-in fade-in slide-in-from-bottom-8 duration-700">
-      <Card className="neon-border bg-card/80 backdrop-blur-xl border-2 overflow-hidden shadow-2xl relative">
-        {/* Glow effect background */}
-        <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
-        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent" />
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, ease: "easeOut" }}
+      className="w-full max-w-lg mx-auto"
+    >
+      <Card className="border-primary/20 bg-card/40 backdrop-blur-xl shadow-[0_0_40px_-15px_rgba(217,70,239,0.15)] overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-primary/5 to-transparent pointer-events-none" />
         
-        <CardHeader className="border-b border-border/50 pb-6 relative">
-          <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-            <div>
-              <CardTitle className="text-4xl font-black tracking-tight neon-text uppercase mb-2">
-                {identity.stageName}
-              </CardTitle>
-              <div className="text-muted-foreground font-mono text-sm tracking-wider">
-                AKA {identity.legalName} * @{identity.username}
-              </div>
-            </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" onClick={copyAllLinks} className="border-primary/50 hover:bg-primary/20 transition-colors">
-                <LinkIcon className="w-4 h-4 mr-2 text-primary" />
-                Copy All Links
+        <CardContent className="p-6 md:p-8 pt-10 md:pt-12 flex flex-col items-center relative z-10">
+          <Avatar className="h-28 w-28 md:h-32 md:w-32 border-2 border-primary shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)] mb-6">
+            <AvatarFallback className="bg-background text-primary text-4xl md:text-5xl font-light neon-text">
+              {initial}
+            </AvatarFallback>
+          </Avatar>
+
+          <h2 className="text-3xl md:text-4xl font-bold text-foreground neon-text text-center tracking-tight mb-1">
+            {identity.stageName}
+          </h2>
+          <p className="text-primary font-mono text-sm md:text-base mb-6 tracking-wider">
+            @{identity.username}
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-2 mb-6 w-full">
+            <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+              {identity.gender.charAt(0).toUpperCase() + identity.gender.slice(1)}
+            </Badge>
+            <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+              {identity.age} y/o
+            </Badge>
+            <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+              {identity.bodyType}
+            </Badge>
+            <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+              {identity.height}
+            </Badge>
+            <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+              {identity.measurements}
+            </Badge>
+            {identity.cupSize && (
+              <Badge variant="outline" className="bg-background/50 border-primary/30 text-foreground">
+                {identity.cupSize} Cup
+              </Badge>
+            )}
+          </div>
+
+          <p className="text-center text-muted-foreground italic text-sm md:text-base mb-6 max-w-sm">
+            "{identity.shortBio}"
+          </p>
+
+          <div className="flex flex-wrap justify-center gap-2 mb-8">
+            {identity.tags.map(tag => (
+              <Badge key={tag} className="bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 transition-colors cursor-default">
+                {tag}
+              </Badge>
+            ))}
+          </div>
+
+          {/* Links Section */}
+          <div className="w-full space-y-3 mb-8">
+            <Button asChild variant="default" className="w-full h-14 justify-start px-4 md:px-6 bg-primary/10 hover:bg-primary/20 text-foreground border border-primary/30 neon-glow transition-all">
+              <a href={identity.links.onlyfans} target="_blank" rel="noopener noreferrer">
+                <SiOnlyfans className="mr-3 h-5 w-5 text-[#00AFF0]" />
+                <span className="flex-1 text-left font-semibold">OnlyFans</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline-block font-mono max-w-[150px] truncate">{identity.links.onlyfans.replace('https://', '')}</span>
+              </a>
+            </Button>
+            <Button asChild variant="default" className="w-full h-14 justify-start px-4 md:px-6 bg-primary/10 hover:bg-primary/20 text-foreground border border-primary/30 neon-glow transition-all">
+              <a href={identity.links.fansly} target="_blank" rel="noopener noreferrer">
+                <ExternalLink className="mr-3 h-5 w-5 text-[#0091EA]" />
+                <span className="flex-1 text-left font-semibold">Fansly</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline-block font-mono max-w-[150px] truncate">{identity.links.fansly.replace('https://', '')}</span>
+              </a>
+            </Button>
+            <Button asChild variant="default" className="w-full h-14 justify-start px-4 md:px-6 bg-primary/10 hover:bg-primary/20 text-foreground border border-primary/30 transition-all">
+              <a href={identity.links.twitter} target="_blank" rel="noopener noreferrer">
+                <SiX className="mr-3 h-5 w-5" />
+                <span className="flex-1 text-left font-semibold">Twitter / X</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline-block font-mono max-w-[150px] truncate">{identity.links.twitter.replace('https://', '')}</span>
+              </a>
+            </Button>
+            <Button asChild variant="default" className="w-full h-14 justify-start px-4 md:px-6 bg-primary/10 hover:bg-primary/20 text-foreground border border-primary/30 transition-all">
+              <a href={identity.links.instagram} target="_blank" rel="noopener noreferrer">
+                <SiInstagram className="mr-3 h-5 w-5 text-[#E1306C]" />
+                <span className="flex-1 text-left font-semibold">Instagram</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline-block font-mono max-w-[150px] truncate">{identity.links.instagram.replace('https://', '')}</span>
+              </a>
+            </Button>
+            <Button asChild variant="default" className="w-full h-14 justify-start px-4 md:px-6 bg-primary/10 hover:bg-primary/20 text-foreground border border-primary/30 transition-all">
+              <a href={identity.links.linktree} target="_blank" rel="noopener noreferrer">
+                <SiLinktree className="mr-3 h-5 w-5 text-[#43E660]" />
+                <span className="flex-1 text-left font-semibold">Linktree</span>
+                <span className="text-xs text-muted-foreground hidden sm:inline-block font-mono max-w-[150px] truncate">{identity.links.linktree.replace('https://', '')}</span>
+              </a>
+            </Button>
+          </div>
+
+          <Separator className="bg-border/50 mb-8" />
+
+          {/* Payments Section */}
+          <div className="w-full mb-8">
+            <h3 className="text-xs font-bold text-muted-foreground uppercase tracking-widest mb-4 flex items-center gap-2">
+              <DollarSign className="h-4 w-4" /> Payment Portals
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <Button onClick={() => handleCopyText(identity.payments.cashapp, 'CashApp link')} variant="outline" className="h-12 bg-background border-border hover:bg-muted hover:border-primary/50 justify-start">
+                <DollarSign className="mr-2 h-4 w-4 text-[#00D632]" />
+                <span className="flex-1 text-left">CashApp</span>
               </Button>
-              <Button variant="outline" size="sm" onClick={exportJson} className="border-primary/50 hover:bg-primary/20 transition-colors">
-                <Download className="w-4 h-4 mr-2 text-primary" />
-                Export JSON
+              <Button onClick={() => handleCopyText(identity.payments.venmo, 'Venmo link')} variant="outline" className="h-12 bg-background border-border hover:bg-muted hover:border-primary/50 justify-start">
+                <DollarSign className="mr-2 h-4 w-4 text-[#008CFF]" />
+                <span className="flex-1 text-left">Venmo</span>
+              </Button>
+              <Button onClick={() => handleCopyText(identity.payments.paypal, 'PayPal link')} variant="outline" className="h-12 bg-background border-border hover:bg-muted hover:border-primary/50 justify-start">
+                <DollarSign className="mr-2 h-4 w-4 text-[#00457C]" />
+                <span className="flex-1 text-left">PayPal</span>
+              </Button>
+              <Button onClick={() => handleCopyText(identity.payments.crypto, 'Crypto address')} variant="outline" className="h-12 bg-background border-border hover:bg-muted hover:border-primary/50 justify-start overflow-hidden">
+                <Wallet className="mr-2 h-4 w-4 text-[#F7931A]" />
+                <span className="flex-1 text-left truncate">Crypto Wallet</span>
               </Button>
             </div>
           </div>
-        </CardHeader>
-        <CardContent className="pt-6 grid grid-cols-1 md:grid-cols-3 gap-8 relative">
-          
-          {/* Stats Column */}
-          <div className="space-y-6">
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">Vitals</h3>
-              <dl className="space-y-2 text-sm">
-                <div className="flex justify-between border-b border-border/50 pb-1">
-                  <dt className="text-muted-foreground">Age</dt>
-                  <dd className="font-mono">{identity.age}</dd>
-                </div>
-                <div className="flex justify-between border-b border-border/50 pb-1">
-                  <dt className="text-muted-foreground">Gender</dt>
-                  <dd className="font-mono capitalize">{identity.gender}</dd>
-                </div>
-                <div className="flex justify-between border-b border-border/50 pb-1">
-                  <dt className="text-muted-foreground">Height</dt>
-                  <dd className="font-mono">{identity.height}</dd>
-                </div>
-                <div className="flex justify-between border-b border-border/50 pb-1">
-                  <dt className="text-muted-foreground">Body</dt>
-                  <dd className="font-mono">{identity.bodyType}</dd>
-                </div>
-                <div className="flex justify-between border-b border-border/50 pb-1">
-                  <dt className="text-muted-foreground">Stats</dt>
-                  <dd className="font-mono">{identity.measurements}</dd>
-                </div>
-                {identity.cupSize && (
-                  <div className="flex justify-between border-b border-border/50 pb-1">
-                    <dt className="text-muted-foreground">Cup Size</dt>
-                    <dd className="font-mono">{identity.cupSize}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
 
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">Specialties</h3>
-              <div className="flex flex-wrap gap-2">
-                {identity.tags.map(tag => (
-                  <Badge key={tag} variant="secondary" className="bg-secondary text-secondary-foreground border border-primary/20">
-                    {tag}
-                  </Badge>
-                ))}
+          {/* Real Platforms Section */}
+          <div className="w-full mb-8 p-5 rounded-lg border border-primary/20 bg-primary/5">
+            <h3 className="text-sm font-bold text-primary mb-1">Want to become a real creator?</h3>
+            <p className="text-xs text-muted-foreground mb-4">Get started on these platforms:</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {PLATFORM_LINKS.map(platform => (
+                <Button key={platform.name} asChild variant="outline" size="sm" className="h-9 justify-start text-xs border-primary/20 hover:border-primary/50 hover:bg-primary/10">
+                  <a href={platform.url} target="_blank" rel="noopener noreferrer">
+                    <platform.icon className="mr-2 h-3 w-3 opacity-70" />
+                    <span className="truncate">{platform.name}</span>
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          <Separator className="bg-border/50 mb-6" />
+
+          {/* About Section */}
+          <Collapsible open={aboutOpen} onOpenChange={setAboutOpen} className="w-full mb-8">
+            <CollapsibleTrigger asChild>
+              <Button variant="ghost" className="w-full justify-between h-12 text-muted-foreground hover:text-foreground hover:bg-muted/50">
+                <span className="font-semibold">About Me</span>
+                {aboutOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="mt-4 text-sm text-muted-foreground leading-relaxed space-y-4">
+              {identity.aboutMe.split('\n\n').map((paragraph, i) => (
+                <p key={i}>{paragraph}</p>
+              ))}
+            </CollapsibleContent>
+          </Collapsible>
+
+          {/* Actions */}
+          <div className="w-full flex flex-col gap-3">
+            {!isSaved && onSave && (
+              <Button 
+                onClick={onSave} 
+                disabled={isSaving}
+                className="w-full h-12 bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-[0_0_20px_-5px_rgba(217,70,239,0.5)]"
+              >
+                {isSaving ? "Saving..." : "Save & Get Shareable Link"}
+              </Button>
+            )}
+
+            {savedId && isSaved && (
+              <div className="w-full p-3 rounded-md border border-primary/30 bg-primary/10 flex items-center justify-between gap-2 mb-2">
+                <span className="text-xs font-mono text-primary truncate flex-1 pl-2">
+                  {`${window.location.origin}/identity/${savedId}`}
+                </span>
+                <Button size="icon" variant="ghost" className="h-8 w-8 text-primary hover:bg-primary/20" onClick={handleShare}>
+                  <Copy className="h-4 w-4" />
+                </Button>
               </div>
+            )}
+
+            <div className="flex gap-2 w-full">
+              <Button onClick={handleCopyAllLinks} variant="secondary" className="flex-1 text-xs bg-secondary/80 hover:bg-secondary border border-border">
+                <Copy className="mr-2 h-3.5 w-3.5" /> Copy Links
+              </Button>
+              <Button onClick={handleExportJson} variant="secondary" className="flex-1 text-xs bg-secondary/80 hover:bg-secondary border border-border">
+                <Download className="mr-2 h-3.5 w-3.5" /> Export JSON
+              </Button>
+              {isSaved && savedId && (
+                <Button onClick={handleShare} variant="secondary" className="flex-1 text-xs bg-secondary/80 hover:bg-secondary border border-border">
+                  <Share2 className="mr-2 h-3.5 w-3.5" /> Share
+                </Button>
+              )}
             </div>
           </div>
 
-          {/* Bios Column */}
-          <div className="md:col-span-2 space-y-6">
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">Tagline</h3>
-              <p className="text-lg font-serif italic text-foreground/90 border-l-2 border-primary pl-4">
-                "{identity.shortBio}"
-              </p>
-            </div>
-            
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">About Me</h3>
-              <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
-                {identity.aboutMe}
-              </p>
-            </div>
-          </div>
-
-          {/* Links Row */}
-          <div className="md:col-span-3 grid grid-cols-1 md:grid-cols-2 gap-6 pt-6 border-t border-border/50">
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">Profile Links</h3>
-              <ul className="space-y-2">
-                {Object.entries(identity.links).map(([platform, url]) => (
-                  <li key={platform}>
-                    <a href={url} target="_blank" rel="noopener noreferrer" className="flex items-center text-sm hover:text-primary transition-colors group">
-                      <ExternalLink className="w-3 h-3 mr-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <span className="capitalize w-24 text-muted-foreground">{platform}</span>
-                      <span className="font-mono text-xs truncate">{url}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-            <div>
-              <h3 className="text-xs font-bold text-primary uppercase tracking-widest mb-3">Payment Portals</h3>
-              <ul className="space-y-2">
-                {Object.entries(identity.payments).map(([platform, url]) => (
-                  <li key={platform}>
-                    <a href={platform === 'crypto' ? '#' : url} target="_blank" rel="noopener noreferrer" className="flex items-center text-sm hover:text-primary transition-colors group">
-                      <ExternalLink className="w-3 h-3 mr-2 text-muted-foreground group-hover:text-primary transition-colors" />
-                      <span className="capitalize w-24 text-muted-foreground">{platform}</span>
-                      <span className="font-mono text-xs truncate">{url}</span>
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          </div>
         </CardContent>
       </Card>
-    </div>
+    </motion.div>
   );
 }
