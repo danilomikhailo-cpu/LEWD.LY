@@ -16,7 +16,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
-## Application: NSFW Identity Forge
+## Application: Lewd.Ly
 
 A tool for generating fictional personas (stage names, measurements, bios, social handles, payment links) for creative writing / role-play purposes.
 

@@ -38,7 +38,7 @@ function Header() {
     <header className="sticky top-0 z-50 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
       <div className="max-w-6xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
         <span className="font-black text-sm tracking-widest uppercase text-primary neon-text select-none hidden sm:block">
-          NSFW Identity Forge
+          Lewd.Ly
         </span>
 
         <div className="flex items-center gap-2 ml-auto">

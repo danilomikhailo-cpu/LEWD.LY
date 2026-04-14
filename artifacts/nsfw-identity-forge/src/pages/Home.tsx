@@ -83,7 +83,7 @@ export default function Home() {
             <Zap className="w-8 h-8 text-primary drop-shadow-[0_0_10px_rgba(217,70,239,0.8)]" />
           </div>
           <h1 className="text-5xl md:text-6xl font-black tracking-tighter uppercase neon-text text-foreground">
-            NSFW Identity Forge
+            Lewd.Ly
           </h1>
           <p className="text-primary/80 font-mono text-sm tracking-widest uppercase">
             Generate Personas
