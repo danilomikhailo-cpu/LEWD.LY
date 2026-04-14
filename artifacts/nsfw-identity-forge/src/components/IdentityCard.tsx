@@ -19,6 +19,21 @@ interface IdentityCardProps {
   savedId?: string;
 }
 
+const SECOND_NUMBER_APPS = [
+  { name: "Google Voice", url: "https://voice.google.com", note: "Free" },
+  { name: "TextNow", url: "https://www.textnow.com", note: "Free" },
+  { name: "TextFree", url: "https://textfree.us", note: "Free" },
+  { name: "Talkatone", url: "https://www.talkatone.com", note: "Free" },
+  { name: "Burner", url: "https://www.burnerapp.com", note: "Paid" },
+  { name: "Hushed", url: "https://hushed.com", note: "Paid" },
+  { name: "Sideline", url: "https://www.sideline.com", note: "Paid" },
+  { name: "Flyp", url: "https://www.getflyp.com", note: "Paid" },
+  { name: "MySudo", url: "https://mysudo.com", note: "Paid" },
+  { name: "2ndLine", url: "https://www.2ndline.co", note: "Free/Paid" },
+  { name: "TextMe", url: "https://textmeapp.com", note: "Free" },
+  { name: "Numero eSIM", url: "https://numero.app", note: "Paid" },
+];
+
 const PLATFORM_LINKS = [
   { name: "OnlyFans", url: "https://onlyfans.com/start", icon: SiOnlyfans },
   { name: "Fansly", url: "https://fansly.com/application", icon: ExternalLink },
@@ -207,7 +222,7 @@ export function IdentityCard({ identity, isSaved, onSave, isSaving, savedId }: I
           </div>
 
           {/* Real Platforms Section */}
-          <div className="w-full mb-8 p-5 rounded-lg border border-primary/20 bg-primary/5">
+          <div className="w-full mb-4 p-5 rounded-lg border border-primary/20 bg-primary/5">
             <h3 className="text-sm font-bold text-primary mb-1">Want to become a real creator?</h3>
             <p className="text-xs text-muted-foreground mb-4">Get started on these platforms:</p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -216,6 +231,23 @@ export function IdentityCard({ identity, isSaved, onSave, isSaving, savedId }: I
                   <a href={platform.url} target="_blank" rel="noopener noreferrer">
                     <platform.icon className="mr-2 h-3 w-3 opacity-70" />
                     <span className="truncate">{platform.name}</span>
+                  </a>
+                </Button>
+              ))}
+            </div>
+          </div>
+
+          {/* Second Number Apps Section */}
+          <div className="w-full mb-8 p-5 rounded-lg border border-blue-500/20 bg-blue-500/5">
+            <h3 className="text-sm font-bold text-blue-400 mb-1">Get a Verification Number</h3>
+            <p className="text-xs text-muted-foreground mb-4">Buy or get a free second phone number for account verification:</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {SECOND_NUMBER_APPS.map(app => (
+                <Button key={app.name} asChild variant="outline" size="sm" className="h-9 justify-start text-xs border-blue-500/20 hover:border-blue-500/50 hover:bg-blue-500/10">
+                  <a href={app.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="mr-2 h-3 w-3 opacity-70 text-blue-400" />
+                    <span className="truncate flex-1">{app.name}</span>
+                    <span className="ml-auto text-[10px] text-muted-foreground shrink-0">{app.note}</span>
                   </a>
                 </Button>
               ))}
